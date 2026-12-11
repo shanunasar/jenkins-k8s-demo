@@ -5,19 +5,16 @@ pipeline {
         DOCKER_USER = 'shanu24'
         IMAGE_NAME = 'jenkins-k8s-demo'
         PATH = "C:\\Users\\theed\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin;${env.PATH}"
+        KUBECONFIG = 'C:\\Users\\theed\\.kube\\minikube-jenkins.yaml'
     }
 
     stages {
         stage('Verify Environment') {
             steps {
                 bat '''
-                    whoami
                     docker --version
                     if errorlevel 1 exit /b 1
-                    docker info
-                    if errorlevel 1 exit /b 1
-                    wsl -l -v
-                    wsl kubectl get nodes
+                    kubectl get nodes
                 '''
             }
         }
@@ -50,9 +47,13 @@ pipeline {
         stage('Deploy to Kubernetes') {
             steps {
                 bat '''
-                    wsl kubectl set image deployment/jenkins-demo nginx=%DOCKER_USER%/%IMAGE_NAME%:%BUILD_NUMBER%
+                    kubectl apply -f k8s/deployment.yaml
                     if errorlevel 1 exit /b 1
-                    wsl kubectl rollout status deployment/jenkins-demo --timeout=180s
+                    kubectl apply -f k8s/service.yaml
+                    if errorlevel 1 exit /b 1
+                    kubectl set image deployment/jenkins-demo nginx=%DOCKER_USER%/%IMAGE_NAME%:%BUILD_NUMBER%
+                    if errorlevel 1 exit /b 1
+                    kubectl rollout status deployment/jenkins-demo --timeout=180s
                 '''
             }
         }
